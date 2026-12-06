@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIIC Admin — Analytics</title>
+<meta name="robots" content="noindex, nofollow">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0f1a;--card:#111827;--border:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--accent:#22c55e;--accent2:#3b82f6;--danger:#ef4444;--warn:#f59e0b}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+a{color:var(--accent);text-decoration:none}
+
+/* Login */
+.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1rem}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:2.5rem;max-width:380px;width:100%;text-align:center}
+.login-box h1{font-size:1.3rem;margin-bottom:.5rem}
+.login-box p{color:var(--muted);font-size:.85rem;margin-bottom:1.5rem}
+.login-box input{width:100%;padding:.7rem 1rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.95rem;margin-bottom:1rem}
+.login-box input:focus{outline:none;border-color:var(--accent)}
+.login-box button{width:100%;padding:.7rem;background:var(--accent);color:#000;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-size:.95rem}
+.login-box button:hover{opacity:.9}
+.login-error{color:var(--danger);font-size:.85rem;margin-top:.5rem;display:none}
+
+/* Dashboard */
+.dashboard{display:none;padding:1.5rem;max-width:1200px;margin:0 auto}
+.dash-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem}
+.dash-header h1{font-size:1.4rem;font-weight:700}
+.dash-header h1 span{color:var(--accent)}
+.controls{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.controls select,.controls button{padding:.45rem .8rem;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.8rem;cursor:pointer}
+.controls button:hover{border-color:var(--accent)}
+.btn-danger{color:var(--danger)!important;border-color:var(--danger)!important}
+.btn-accent{background:var(--accent)!important;color:#000!important;border-color:var(--accent)!important;font-weight:600}
+
+/* Stat Cards */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem 1.5rem}
+.stat-card .label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem}
+.stat-card .value{font-size:1.8rem;font-weight:700;line-height:1.2}
+.stat-card .sub{font-size:.75rem;color:var(--muted);margin-top:.3rem}
+.stat-card .value.green{color:var(--accent)}
+.stat-card .value.blue{color:var(--accent2)}
+.stat-card .value.warn{color:var(--warn)}
+
+/* Charts */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem}
+.chart-card h3{font-size:.85rem;color:var(--muted);margin-bottom:.8rem;font-weight:500}
+.chart-card canvas{width:100%!important;max-height:260px}
+
+/* Table */
+.table-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem;margin-bottom:1.5rem;overflow-x:auto}
+.table-card h3{font-size:.85rem;color:var(--muted);margin-bottom:.8rem;font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--border);color:var(--muted);font-weight:500;white-space:nowrap}
+td{padding:.5rem .6rem;border-bottom:1px solid var(--border);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.badge{display:inline-block;padding:.15rem .5rem;border-radius:4px;font-size:.7rem;font-weight:600}
+.badge-yes{background:#16a34a22;color:var(--accent)}
+.badge-no{background:#1e293b;color:var(--muted)}
+
+/* IP Management */
+.ip-section{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem;margin-bottom:1.5rem}
+.ip-section h3{font-size:.85rem;color:var(--muted);margin-bottom:.8rem;font-weight:500}
+.ip-list{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.8rem}
+.ip-tag{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .7rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:.8rem}
+.ip-tag button{background:none;border:none;color:var(--danger);cursor:pointer;font-size:.9rem;line-height:1}
+.ip-actions{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.ip-actions input{padding:.4rem .7rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.8rem;width:180px}
+.your-ip{font-size:.8rem;color:var(--muted)}
+
+@media(max-width:768px){
+  .charts-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:480px){
+  .stats-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<div class="login-wrap" id="loginWrap">
+  <div class="login-box">
+    <h1>LIIC Analytics</h1>
+    <p>Nhập mật khẩu quản trị để tiếp tục</p>
+    <input type="password" id="passInput" placeholder="Mật khẩu" autofocus>
+    <button onclick="doLogin()">Đăng nhập</button>
+    <div class="login-error" id="loginError">Sai mật khẩu</div>
+  </div>
+</div>
+
+<!-- Dashboard -->
+<div class="dashboard" id="dashboard">
+  <div class="dash-header">
+    <h1>LIIC <span>Analytics</span></h1>
+    <div class="controls">
+      <select id="rangeSelect" onchange="loadAll()">
+        <option value="today">Hôm nay</option>
+        <option value="7d">7 ngày</option>
+        <option value="30d" selected>30 ngày</option>
+        <option value="90d">90 ngày</option>
+        <option value="all">Tất cả</option>
+      </select>
+      <button onclick="loadAll()">↻ Tải lại</button>
+      <button class="btn-danger" onclick="doLogout()">Đăng xuất</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">Lượt truy cập</div>
+      <div class="value green" id="totalVisits">—</div>
+      <div class="sub" id="todayVisits"></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Khách riêng biệt</div>
+      <div class="value blue" id="uniqueVisitors">—</div>
+      <div class="sub" id="todayUnique"></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Thời gian lướt TB</div>
+      <div class="value" id="avgTime">—</div>
+      <div class="sub" id="avgScroll"></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Xem hết trang</div>
+      <div class="value warn" id="fullViews">—</div>
+      <div class="sub" id="fullViewPct"></div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Lượt truy cập theo thời gian</h3>
+      <canvas id="timeChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Quốc gia</h3>
+      <canvas id="countryChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Giờ truy cập trong ngày</h3>
+      <canvas id="hourlyChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Nguồn truy cập</h3>
+      <canvas id="referrerChart"></canvas>
+    </div>
+  </div>
+
+  <!-- IP Exclusion -->
+  <div class="ip-section">
+    <h3>IP loại trừ (không tính vào thống kê)</h3>
+    <div class="ip-list" id="ipList"></div>
+    <div class="ip-actions">
+      <button class="btn-accent" onclick="excludeMyIP()">+ Loại trừ IP của tôi</button>
+      <span class="your-ip" id="yourIP"></span>
+      <input type="text" id="manualIP" placeholder="Thêm IP thủ công">
+      <button onclick="addManualIP()">Thêm</button>
+    </div>
+  </div>
+
+  <!-- Recent Visits Table -->
+  <div class="table-card">
+    <h3>Lượt truy cập gần đây</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Thời gian</th>
+          <th>Quốc gia</th>
+          <th>Ngôn ngữ</th>
+          <th>Màn hình</th>
+          <th>Thời gian lướt</th>
+          <th>Scroll %</th>
+          <th>Xem hết</th>
+          <th>Nguồn</th>
+        </tr>
+      </thead>
+      <tbody id="recentTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const API = '/analytics/stats.php';
+let KEY = localStorage.getItem('liic_admin_key') || '';
+let charts = {};
+
+function api(action, range, opts = {}) {
+  const r = range || document.getElementById('rangeSelect').value;
+  const url = `${API}?action=${action}&range=${r}&key=${encodeURIComponent(KEY)}`;
+  return fetch(url, opts).then(res => {
+    if (res.status === 401) { doLogout(); throw new Error('Unauthorized'); }
+    return res.json();
+  });
+}
+
+function doLogin() {
+  KEY = document.getElementById('passInput').value;
+  api('overview', '30d').then(() => {
+    localStorage.setItem('liic_admin_key', KEY);
+    document.getElementById('loginWrap').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    loadAll();
+  }).catch(() => {
+    document.getElementById('loginError').style.display = 'block';
+  });
+}
+
+function doLogout() {
+  KEY = '';
+  localStorage.removeItem('liic_admin_key');
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('loginWrap').style.display = 'flex';
+  document.getElementById('passInput').value = '';
+  document.getElementById('loginError').style.display = 'none';
+}
+
+document.getElementById('passInput').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+function formatTime(s) {
+  if (!s || s === 0) return '0s';
+  s = Math.round(s);
+  if (s < 60) return s + 's';
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return m + 'm ' + sec + 's';
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const dt = new Date(d + 'Z');
+  return dt.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+function shortenRef(ref) {
+  if (!ref || ref === 'Direct') return 'Direct';
+  try {
+    const u = new URL(ref);
+    return u.hostname.replace('www.', '');
+  } catch { return ref.substring(0, 30); }
+}
+
+async function loadAll() {
+  const range = document.getElementById('rangeSelect').value;
+  try {
+    const [ov, chart, countries, hourly, referrers, recent] = await Promise.all([
+      api('overview', range),
+      api('chart', range),
+      api('countries', range),
+      api('hourly', range),
+      api('referrers', range),
+      api('recent', range),
+    ]);
+
+    const o = ov.overview;
+    document.getElementById('totalVisits').textContent = (o.total_visits || 0).toLocaleString();
+    document.getElementById('uniqueVisitors').textContent = (o.unique_visitors || 0).toLocaleString();
+    document.getElementById('avgTime').textContent = formatTime(o.avg_time);
+    document.getElementById('fullViews').textContent = (o.full_views || 0).toLocaleString();
+    document.getElementById('todayVisits').textContent = `Hôm nay: ${ov.today.visits}`;
+    document.getElementById('todayUnique').textContent = `Hôm nay: ${ov.today.unique}`;
+    document.getElementById('avgScroll').textContent = `Scroll TB: ${o.avg_scroll || 0}%`;
+    document.getElementById('fullViewPct').textContent = `${o.full_view_pct || 0}% tổng lượt`;
+
+    renderTimeChart(chart.chart || []);
+    renderCountryChart(countries.countries || []);
+    renderHourlyChart(hourly.hourly || []);
+    renderReferrerChart(referrers.referrers || []);
+    renderRecent(recent.recent || []);
+
+    loadExcludedIPs();
+    loadMyIP();
+  } catch (e) { console.error(e); }
+}
+
+function destroyChart(key) {
+  if (charts[key]) { charts[key].destroy(); charts[key] = null; }
+}
+
+function renderTimeChart(data) {
+  destroyChart('time');
+  charts.time = new Chart(document.getElementById('timeChart'), {
+    type: 'line',
+    data: {
+      labels: data.map(d => d.label),
+      datasets: [{
+        label: 'Lượt truy cập',
+        data: data.map(d => d.visits),
+        borderColor: '#22c55e',
+        backgroundColor: '#22c55e22',
+        fill: true, tension: .3, pointRadius: 2
+      }, {
+        label: 'Khách riêng',
+        data: data.map(d => d.unique_v),
+        borderColor: '#3b82f6',
+        backgroundColor: '#3b82f622',
+        fill: true, tension: .3, pointRadius: 2
+      }]
+    },
+    options: chartOpts()
+  });
+}
+
+function renderCountryChart(data) {
+  destroyChart('country');
+  const colors = ['#22c55e','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4','#f97316','#14b8a6','#a855f7'];
+  charts.country = new Chart(document.getElementById('countryChart'), {
+    type: 'doughnut',
+    data: {
+      labels: data.map(d => d.country || 'Unknown'),
+      datasets: [{ data: data.map(d => d.visits), backgroundColor: colors.slice(0, data.length) }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 11 } } } } }
+  });
+}
+
+function renderHourlyChart(data) {
+  destroyChart('hourly');
+  const hours = Array.from({ length: 24 }, (_, i) => i);
+  const visits = hours.map(h => { const f = data.find(d => d.hour === h); return f ? f.visits : 0; });
+  charts.hourly = new Chart(document.getElementById('hourlyChart'), {
+    type: 'bar',
+    data: {
+      labels: hours.map(h => h + 'h'),
+      datasets: [{ label: 'Lượt', data: visits, backgroundColor: '#3b82f6aa', borderRadius: 3 }]
+    },
+    options: chartOpts()
+  });
+}
+
+function renderReferrerChart(data) {
+  destroyChart('referrer');
+  charts.referrer = new Chart(document.getElementById('referrerChart'), {
+    type: 'bar',
+    data: {
+      labels: data.map(d => shortenRef(d.source)),
+      datasets: [{ label: 'Lượt', data: data.map(d => d.visits), backgroundColor: '#22c55eaa', borderRadius: 3 }]
+    },
+    options: { ...chartOpts(), indexAxis: 'y' }
+  });
+}
+
+function chartOpts() {
+  return {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
+    scales: {
+      x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#1e293b' } },
+      y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#1e293b' } }
+    }
+  };
+}
+
+function renderRecent(data) {
+  const tbody = document.getElementById('recentTable');
+  tbody.innerHTML = data.map(r => `<tr>
+    <td>${formatDate(r.visit_time)}</td>
+    <td>${r.country || '—'}</td>
+    <td>${r.language || '—'}</td>
+    <td>${r.screen_w}×${r.screen_h}</td>
+    <td>${formatTime(r.time_on_page)}</td>
+    <td>${r.max_scroll}%</td>
+    <td>${r.viewed_full ? '<span class="badge badge-yes">Có</span>' : '<span class="badge badge-no">Không</span>'}</td>
+    <td>${shortenRef(r.referrer)}</td>
+  </tr>`).join('');
+}
+
+async function loadMyIP() {
+  const res = await fetch(`${API}?action=my-ip`);
+  const data = await res.json();
+  document.getElementById('yourIP').textContent = `IP hiện tại: ${data.ip}`;
+  window._myIP = data.ip;
+}
+
+async function loadExcludedIPs() {
+  const data = await api('excluded-ips');
+  renderIPList(data.excluded_ips || []);
+}
+
+function renderIPList(ips) {
+  const el = document.getElementById('ipList');
+  if (!ips.length) { el.innerHTML = '<span style="color:var(--muted);font-size:.8rem">Chưa có IP nào</span>'; return; }
+  el.innerHTML = ips.map(ip => `<span class="ip-tag">${ip} <button onclick="removeIP('${ip}')">&times;</button></span>`).join('');
+}
+
+async function excludeMyIP() {
+  if (!window._myIP) return;
+  await api('exclude-ip', null, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ip: window._myIP })
+  });
+  loadExcludedIPs();
+}
+
+async function addManualIP() {
+  const input = document.getElementById('manualIP');
+  const ip = input.value.trim();
+  if (!ip) return;
+  await api('exclude-ip', null, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ip: ip })
+  });
+  input.value = '';
+  loadExcludedIPs();
+}
+
+async function removeIP(ip) {
+  await api('exclude-ip', null, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ip: ip, remove: true })
+  });
+  loadExcludedIPs();
+}
+
+// Auto-login if key saved
+if (KEY) {
+  api('overview', '30d').then(() => {
+    document.getElementById('loginWrap').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    loadAll();
+  }).catch(() => { KEY = ''; localStorage.removeItem('liic_admin_key'); });
+}
+</script>
+</body>
+</html>
